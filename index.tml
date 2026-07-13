@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Azthera Smp - Fishing Database</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #0f1115;
+    color: #e6e6e6;
+    padding: 20px 14px 60px;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 { font-size: 26px; font-weight: 700; }
+  header p { color: #8a8f98; margin-top: 6px; font-size: 13px; }
+
+  /* MAIN TABS */
+  .main-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #23262e;
+    padding-bottom: 16px;
+  }
+  .main-tab-btn {
+    background: #1c1f26;
+    border: 1px solid #2a2e37;
+    color: #cfd3da;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .main-tab-btn:hover { border-color: #4a4f5c; }
+  .main-tab-btn.active { background: #3a6df0; border-color: #3a6df0; color: #fff; }
+
+  /* SUB CONTROLS (filter + search) */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .filter-btn {
+    background: #1c1f26;
+    border: 1px solid #2a2e37;
+    color: #cfd3da;
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .filter-btn:hover { border-color: #4a4f5c; }
+  .filter-btn.active { background: #3a6df0; border-color: #3a6df0; color: #fff; }
+
+  .search-box {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto 18px;
+    display: block;
+    background: #1c1f26;
+    border: 1px solid #2a2e37;
+    color: #e6e6e6;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .search-box:focus { outline: none; border-color: #3a6df0; }
+
+  /* FISH CARD LAYOUT */
+  .category-section { margin-bottom: 30px; }
+  .category-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .category-header .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rarity-color, #666); }
+  .category-header h2 { font-size: 16px; font-weight: 600; }
+  .category-header .count { font-size: 11px; color: #8a8f98; background: #1c1f26; padding: 2px 8px; border-radius: 10px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+
+  .card {
+    background: #171a20;
+    border: 1px solid #23262e;
+    border-radius: 10px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--rarity-color, #555);
+  }
+  .card-name { font-size: 14px; font-weight: 600; margin-bottom: 6px; display:flex; align-items:center; gap:6px; }
+  .card-row { display: flex; justify-content: space-between; font-size: 12px; color: #9ba0a8; padding: 2px 0; }
+  .card-row span:last-child { color: #d6d9de; text-align: right; }
+
+  .tag-lava {
+    font-size: 9px;
+    background: #4a1710;
+    color: #ff8f6b;
+    border: 1px solid #7a2c1a;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+
+  .rarity-starter    { --rarity-color: #6b7078; }
+  .rarity-common      { --rarity-color: #9aa0a8; }
+  .rarity-uncommon    { --rarity-color: #4caf50; }
+  .rarity-rare        { --rarity-color: #3d8bfd; }
+  .rarity-epic        { --rarity-color: #a855f7; }
+  .rarity-legendary   { --rarity-color: #f5b400; }
+  .rarity-mythical    { --rarity-color: #ff4f8b; }
+  .rarity-endgame     { --rarity-color: #ff2e2e; }
+  .rarity-exclusive   { --rarity-color: #2ec8c8; }
+  .rarity-event       { --rarity-color: #ff9f2e; }
+  .rarity-boss        { --rarity-color: #ff2e2e; }
+
+  /* TABLE LAYOUT */
+  .table-wrap { overflow-x: auto; border: 1px solid #23262e; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 600px; }
+  thead th {
+    background: #171a20;
+    text-align: left;
+    padding: 10px 12px;
+    color: #9ba0a8;
+    font-weight: 600;
+    white-space: nowrap;
+    border-bottom: 1px solid #23262e;
+  }
+  tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #1c1f26;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: #171a20; }
+  tbody td.wrap { white-space: normal; min-width: 220px; color: #b8bcc4; }
+  td.name-cell { font-weight: 600; color: #fff; }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--rarity-color, #444);
+    color: #0f1115;
+  }
+
+  .chip-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: #171a20;
+    border: 1px solid #2a2e37;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .note {
+    font-size: 12px;
+    color: #7a7f88;
+    background: #171a20;
+    border: 1px solid #23262e;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+  }
+
+  .empty-msg { text-align: center; color: #6b7078; padding: 40px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Azthera Network - Fishing Database</h1>
+    <p>Referensi lengkap: Fish, Bait, Rod, Relic, Enchant, Food, Totem, Boat, Mutation</p>
+  </header>
+
+  <div class="main-tabs" id="mainTabs"></div>
+  <input type="text" id="searchBox" class="search-box" placeholder="Cari...">
+  <div class="controls" id="filterButtons"></div>
+  <div id="contentArea"></div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   DATA
+   ══════════════════════════════════════════════════════════════════════ */
+
+// FISH: [name, category, value, minKg, maxKg, bait, isLava]
+const FISH_DATA = [
+  // COMMON
+  ["Anchovy","Common",18,0.05,0.3,"Any",false],
+  ["Haddock","Common",22,0.5,2.5,"Worm",false],
+  ["Mackerel","Common",16,0.2,1.2,"Worm",false],
+  ["Herring","Common",14,0.1,0.5,"Any",false],
+  ["Clam","Common",20,0.2,1.0,"Any",false],
+  ["Brine Shrimp","Common",20,0.005,0.02,"Deep Shrimp",false],
+  // UNCOMMON
+  ["Blue Tang","Uncommon",60,0.2,0.8,"Seaweed",false],
+  ["Clownfish","Uncommon",75,0.1,0.5,"Seaweed",false],
+  ["Halibut","Uncommon",80,2.0,8.0,"Squid",false],
+  ["Rabbitfish","Uncommon",70,0.5,2.0,"Seaweed",false],
+  ["Sweetfish","Uncommon",65,0.2,0.8,"Bagel",false],
+  ["Saltwater Eel","Uncommon",110,1.5,5.0,"Deep Shrimp",false],
+  // RARE
+  ["Angelfish","Rare",120,0.2,0.6,"Flakes",false],
+  ["Pufferfish","Rare",150,0.4,1.2,"Seaweed",false],
+  ["Barracuda","Rare",200,3.0,15.0,"Minnow",false],
+  ["Bluefin Tuna","Rare",300,80.0,350.0,"Squid",false],
+  ["Amberjack","Rare",220,8.0,35.0,"Minnow",false],
+  ["Sawfish","Rare",250,30.0,120.0,"Squid",false],
+  ["Butterflyfish","Rare",130,0.1,0.6,"Flakes",false],
+  ["Coral Trout","Rare",280,1.5,5.0,"Coral",false],
+  ["Glassfish","Rare",180,0.05,0.3,"Flakes",false],
+  ["Red Tang","Rare",160,0.2,0.6,"Seaweed",false],
+  ["Mahi Mahi","Rare",250,6.0,25.0,"Squid",false],
+  ["Flying Fish","Rare",220,0.5,3.0,"Insect",false],
+  ["Electric Eel","Rare",600,1.5,7.0,"Lightning Bug",false],
+  ["Cloud Jellyfish","Rare",450,0.1,0.5,"Weird Algae",false],
+  ["Cutlass Fish","Rare",350,2.0,8.0,"Fish Head",false],
+  ["Pirate Crab","Rare",400,0.8,3.5,"Fish Head",false],
+  ["Anglerfish","Rare",500,1.0,5.0,"Glow Worm",false],
+  ["Glowjelly","Rare",500,0.05,0.4,"Glow Worm",false],
+  ["Atlantean Eel","Rare",700,2.0,8.0,"Deep Coral",false],
+  ["Magma Eel","Rare",800,3.0,12.0,"Lava Beetle",true],
+  ["Ash Ray","Rare",750,15.0,50.0,"Lava Beetle",true],
+  ["Scoria Crab","Rare",700,3.0,15.0,"Lava Beetle",true],
+  // EPIC
+  ["Nurse Shark","Epic",500,30.0,130.0,"Fish Head",false],
+  ["Arapaima","Epic",600,50.0,200.0,"Minnow",false],
+  ["Swordfish","Epic",750,50.0,200.0,"Squid",false],
+  ["Manta Ray","Epic",650,60.0,250.0,"Squid",false],
+  ["Sunfish","Epic",700,400.0,1800.0,"Weird Algae",false],
+  ["Sea Turtle","Epic",600,80.0,320.0,"Seaweed",false],
+  ["Storm Ray","Epic",1500,30.0,130.0,"Lightning Bug",false],
+  ["Titan Triggerfish","Epic",950,4.0,15.0,"Deep Coral",false],
+  ["Scurvy Sailfish","Epic",900,25.0,100.0,"Squid",false],
+  ["Ghost Eel","Epic",1500,1.0,5.0,"Maggot",false],
+  ["Viperfish","Epic",1100,0.5,3.0,"Glow Worm",false],
+  ["Barreleye","Epic",1000,0.2,1.0,"Deep Shrimp",false],
+  ["Giant Isopod","Epic",1300,0.5,4.0,"Abyssal Bait",false],
+  ["Vampire Squid","Epic",1400,0.3,1.5,"Deep Shrimp",false],
+  ["Walrus","Epic",1000,300.0,1500.0,"Fish Head",false],
+  ["Crystal Bass","Epic",1600,1.0,5.0,"Crystal Bug",false],
+  ["Bioluminescent Eel","Epic",1800,2.0,8.0,"Glow Worm",false],
+  ["Poseidon Bass","Epic",2000,20.0,80.0,"Pearl Lure",false],
+  ["Trident Fish","Epic",1800,12.0,50.0,"Pearl Lure",false],
+  ["Glacierfish","Epic",800,5.0,25.0,"Frozen Worm",false],
+  ["Lava Shark","Epic",2200,200.0,800.0,"Lava Beetle",true],
+  ["Obsidian Catfish","Epic",1700,15.0,70.0,"Lava Beetle",true],
+  ["Spirit Carp","Epic",2500,2.0,8.0,"Truffle Worm",true],
+  ["Ember Eel","Epic",2500,4.0,18.0,"Lava Beetle",true],
+  // LEGENDARY
+  ["Hammerhead Shark","Legendary",2500,100.0,500.0,"Shark Head",false],
+  ["Great White Shark","Legendary",4000,300.0,1200.0,"Shark Head",false],
+  ["Whale Shark","Legendary",3500,3000.0,15000.0,"Weird Algae",false],
+  ["Thunder Marlin","Legendary",7000,100.0,500.0,"Lightning Bug",false],
+  ["Golden Seahorse","Legendary",4500,0.02,0.1,"Coral",false],
+  ["Oarfish","Legendary",5000,100.0,400.0,"Deep Shrimp",false],
+  ["Goblin Shark","Legendary",6000,80.0,350.0,"Deep Shrimp",false],
+  ["Abyssal Shark","Legendary",10000,300.0,1500.0,"Abyssal Bait",false],
+  ["Hydrothermal Eel","Legendary",8000,8.0,40.0,"Abyssal Bait",false],
+  ["Xiphactinus","Legendary",8000,80.0,350.0,"Ancient Worm",false],
+  ["Dunkleosteus","Legendary",9000,500.0,2500.0,"Ancient Worm",false],
+  ["Beluga Whale","Legendary",5000,500.0,2500.0,"Frozen Worm",false],
+  ["Narwhal","Legendary",6000,400.0,2000.0,"Frozen Worm",false],
+  ["Orca","Legendary",7000,1500.0,7000.0,"Shark Head",false],
+  ["Prism Shark","Legendary",11000,150.0,700.0,"Crystal Bug",false],
+  ["Atlantean Marlin","Legendary",12000,150.0,700.0,"Pearl Lure",false],
+  ["Veil Angler","Legendary",11000,20.0,80.0,"Abyssal Bait",false],
+  ["Salt Titan","Legendary",9000,400.0,2000.0,"Abyssal Bait",false],
+  ["Phoenix Fish","Legendary",9000,40.0,180.0,"Lava Beetle",true],
+  ["Ancient Koi","Legendary",8000,4.0,18.0,"Truffle Worm",true],
+  ["Soul Eel","Legendary",9500,3.0,15.0,"Truffle Worm",true],
+  // BOSS (air + lava disatuin)
+  ["Giant Squid","Boss",12000,200.0,800.0,"Abyssal Bait",false],
+  ["Sea Serpent","Boss",30000,800.0,4000.0,"Abyssal Bait",false],
+  ["Kraken","Boss",50000,2000.0,10000.0,"Abyssal Bait",false],
+  ["Leviathan","Boss",60000,4000.0,20000.0,"Abyssal Bait",false],
+  ["Hallucigenia","Boss",15000,0.005,0.02,"Ancient Worm",false],
+  ["Leedsichthys","Boss",20000,5000.0,30000.0,"Ancient Worm",false],
+  ["Megalodon","Boss",25000,20000.0,80000.0,"Shark Head",false],
+  ["Plesiosaur","Boss",18000,1000.0,5000.0,"Ancient Worm",false],
+  ["Luminescent Leviathan","Boss",45000,2500.0,12000.0,"Crystal Bug",false],
+  ["Scylla","Boss",40000,1200.0,6000.0,"Abyssal Bait",false],
+  ["Poseidon","Boss",75000,3000.0,15000.0,"Abyssal Bait",false],
+  ["Sea Dragon","Boss",55000,1500.0,8000.0,"Abyssal Bait",false],
+  ["Trench Serpent","Boss",42000,1500.0,8000.0,"Abyssal Bait",false],
+  ["Hadal Shark","Boss",38000,500.0,2500.0,"Abyssal Bait",false],
+  ["Abyss Dragon","Boss",70000,5000.0,30000.0,"Abyssal Bait",false],
+  ["Brine Kraken","Boss",32000,1200.0,6000.0,"Abyssal Bait",false],
+  ["Magma Titan","Boss",35000,2000.0,10000.0,"Lava Beetle",true],
+  ["Infernal Shark","Boss",38000,800.0,4000.0,"Lava Beetle",true],
+  ["Cosmic Ray","Boss",20000,20.0,100.0,"UFO Bait",true],
+  ["Divinity Fish","Boss",28000,40.0,200.0,"Truffle Worm",true],
+];
+const FISH_CATEGORIES = ["Common","Uncommon","Rare","Epic","Legendary","Boss"];
+
+// BAIT: [name, cost, prefLuck, uniLuck, lureSpeed, resilience, desc]
+const BAIT_DATA = [
+  ["Seaweed",50,95,0,20,10,"Ikan laut & pantai"],
+  ["Worm",80,75,0,15,0,"Ikan sungai & rawa"],
+  ["Insect",100,75,0,5,0,"Ikan permukaan"],
+  ["Bagel",120,75,0,0,15,"Ikan jinak & unik"],
+  ["Maggot",150,0,35,-10,0,"Semua ikan"],
+  ["Squid",200,105,-45,-25,0,"Ikan laut dalam"],
+  ["Shrimp",180,95,25,0,-5,"Ikan tropis"],
+  ["Flakes",160,85,0,10,-3,"Ikan dekoratif"],
+  ["Coal",250,95,0,0,-10,"Ikan gelap"],
+  ["Minnow",300,115,0,0,-10,"Ikan predator besar"],
+  ["Rapid Catcher",400,0,0,35,-15,"Kecepatan lure"],
+  ["Super Flakes",800,200,70,0,-15,"Universal luck tinggi"],
+  ["Fish Head",600,150,0,10,-10,"Ikan predator"],
+  ["Night Shrimp",1200,200,90,15,0,"Ikan malam"],
+  ["Weird Algae",2000,200,200,-3,0,"Universal luck ekstrem"],
+  ["Truffle Worm",5000,300,0,-10,0,"Ikan mistis & lava"],
+  ["Magnet Bait",3500,200,0,0,0,"Preferred luck tinggi"],
+  ["Coral",500,120,0,0,5,"Ikan laut & terumbu"],
+  ["Deep Coral",1500,150,50,5,0,"Ikan laut dalam"],
+  ["Garbage",0,0,10,30,0,"Universal luck rendah"],
+  ["Glow Worm",350,80,40,0,5,"Ikan bercahaya"],
+  ["Lightning Bug",750,110,60,25,-5,"Ikan badai"],
+  ["UFO Bait",8000,250,150,50,-5,"Ultra rare"],
+  ["Instant Catcher",2500,0,0,100,-20,"Lure speed masif"],
+  ["Ancient Worm",10000,350,0,-20,10,"Ikan purba"],
+  ["Pearl Lure",4000,160,80,5,-5,"Ikan langka laut"],
+  ["Frozen Worm",2500,140,30,10,0,"Ikan beku"],
+  ["Lava Beetle",3000,130,0,5,-15,"Ikan vulkanik/lava"],
+  ["Abyssal Bait",15000,400,100,-15,5,"Ikan abyssal"],
+  ["Shark Head",7500,250,50,0,-20,"Ikan predator besar"],
+  ["Deep Shrimp",2000,170,40,0,-5,"Ikan kedalaman"],
+  ["Crystal Bug",5000,220,80,15,0,"Ikan kristal"],
+];
+
+// ROD: [name, tier, stage, cost, lureSpeed, luck, control, resilience, maxKg, lavaProof, passive]
+const ROD_DATA = [
+  ["Flimsy Rod","Starter","Stage 1",0,0,0,0.00,0,10.4,false,null],
+  ["Training Rod","Common","Stage 1",300,10,-70,0.20,20,9.0,false,"Trash fish guaranteed. -70% Luck"],
+  ["Plastic Rod","Common","Stage 1",750,10,15,0.00,10,100.0,false,null],
+  ["Carbon Rod","Uncommon","Stage 1",2000,15,25,0.05,10,600.0,false,null],
+  ["Long Rod","Common","Stage 1",3000,20,80,-0.10,20,250.0,false,null],
+  ["Fast Rod","Uncommon","Stage 1",4000,70,10,0.05,-5,175.0,false,null],
+  ["Lucky Rod","Rare","Stage 1",4500,20,177,0.07,7,175.0,false,null],
+  ["Stone Rod","Common","Stage 1",2000,-5,40,0.20,5,5000.0,false,null],
+  ["Fischer's Rod","Exclusive","Stage 1 (DLC)",99,10,10,0.05,5,100.0,false,"DLC Rod (Robux)"],
+  ["Phoenix Rod","Epic","Stage 1",50000,55,80,0.02,15,8000.0,false,"40% chance Scorched (2.5x)"],
+  ["Steady Rod","Rare","Stage 2",7000,-60,35,0.05,30,100000.0,false,"Increases shake button size"],
+  ["Fortune Rod","Epic","Stage 2",11000,30,200,0.05,10,3000.0,false,null],
+  ["Rapid Rod","Rare","Stage 2",12000,89,49,0.00,9,700.0,false,null],
+  ["Magnet Rod","Rare","Stage 2",15000,-10,0,0.05,0,10000.0,false,"Greatly increases Crate chances"],
+  ["Wildflower Rod","Rare","Stage 2",7000,70,75,0.17,17,700.0,false,"30% chance Mother Nature (3x Value)"],
+  ["Nocturnal Rod","Rare","Stage 2",11000,-10,70,0.00,0,2000.0,false,"Removes time preference Luck penalty"],
+  ["Precision Rod","Epic","Stage 2",5000,20,150,0.00,15,12000.0,false,null],
+  ["Fungal Rod","Rare","Stage 2",6500,40,45,0.00,20,200.0,false,"70% chance +20% Luck buff"],
+  ["Magma Rod","Rare","Stage 2",8500,25,15,0.15,0,1200.0,true,"Volcano fishing, 5% Ashen Fortune"],
+  ["Arctic Rod","Epic","Stage 3",25000,25,45,0.06,15,7500.0,false,"All fish Frozen (1.3x)"],
+  ["Avalanche Rod","Epic","Stage 3",35000,40,68,0.15,10,65000.0,false,"25% chance Sleet (2.4x)"],
+  ["Crystalized Rod","Epic","Stage 3",35000,35,45,0.15,15,25000.0,false,"20% chance Crystalized (3x)"],
+  ["Midas Rod","Epic","Stage 3",55000,70,79,0.10,-30,4000.0,false,"All fish Midas (2x)"],
+  ["Scurvy Rod","Rare","Stage 3",40000,15,50,0.00,15,2000.0,false,"13% chance Greedy (4x)"],
+  ["Reinforced Rod","Rare","Stage 3",20000,40,65,0.10,15,500000.0,true,"Enables fishing in Volcano & Brine Pool"],
+  ["Ice Warpers Rod","Epic","Stage 4",65000,50,60,0.15,20,75000.0,false,"25% chance Blighted (3x)"],
+  ["Aurora Rod","Epic","Stage 4",70000,45,60,0.06,16,6000.0,false,"15% Aurora (6.5x), 30% during Aurora Borealis"],
+  ["Champions Rod","Legendary","Stage 4",90000,45,65,0.25,20,200000.0,false,null],
+  ["Kings Rod","Legendary","Stage 4",100000,25,85,0.15,35,500000.0,false,"+30% weight buff, Shark Hunt optimized"],
+  ["Mythical Rod","Legendary","Stage 4",90000,40,50,0.05,0,2000.0,false,"30% chance Mythical (4.5x)"],
+  ["Brick Rod","Epic","Stage 4",13337,0,75,0.35,35,500000.0,false,"All fish Studded (1.1x)"],
+  ["Carrot Rod","Legendary","Stage 4",75000,85,125,0.15,25,10000.0,false,"5% Carrot (8x), creates Carrot Pool nearby"],
+  ["Friendly Rod","Legendary","Stage 4",80000,85,105,0.05,40,500000.0,false,"10% chance Friend Fish (boosts nearby fishers)"],
+  ["Wisdom Rod","Epic","Stage 5",45000,55,80,-0.02,40,2000.0,false,"+5% XP per perfect catch streak, -10% on fail"],
+  ["Resourceful Rod","Epic","Stage 5",38000,30,60,-0.01,10,1000.0,false,"Doubles bait effects, 60% no consume bait"],
+  ["Riptide Rod","Epic","Stage 5",55000,60,100,0.05,20,3500.0,false,"After 3 perfect catches: +30% Luck, +25% Lure"],
+  ["Seasons Rod","Epic","Stage 5",42000,25,70,0.03,20,8000.0,false,"Seasonal luck and mutation bonuses per season"],
+  ["The Lost Rod","Epic","Stage 5",60000,45,90,0.08,20,55000.0,false,"36% Lost (5.5x) after perfect catch"],
+  ["Voyager Rod","Epic","Stage 5",65000,45,85,0.08,20,500000.0,false,"Laser 20% progress, 35% Fossilized (2.5x)"],
+  ["Celestial Rod","Legendary","Stage 5",120000,50,60,0.21,25,500000.0,false,"After 50 fish: +100% Luck, all Celestial (3x), +60% Lure"],
+  ["Spiritbinder","Legendary","Stage 5",500000,90,25,0.03,5,500000.0,false,"25% Spirit (4.2x), 5% catch highest rarity"],
+  ["Lucid Rod","Legendary","Stage 5",110000,60,120,0.15,20,50000.0,false,"Dream mutations, 20% Lucid (5x)"],
+  ["North Pole","Legendary","Stage 5",95000,75,90,0.20,30,30000.0,false,"All fish Winter mutations, +15% in snow biomes"],
+  ["Anchor n' Chain","Legendary","Stage 5",130000,40,55,0.30,45,500000.0,false,"Heavy anchor mechanic, +40% weight buff"],
+  ["Volcanic Rod","Epic","Stage 6",400000,30,90,0.10,15,20000.0,true,"20% Ashen Fortune, enables volcano fishing"],
+  ["Trident Rod","Legendary","Stage 6",150000,25,150,0.05,0,6000.0,false,"Stabs 6% progress, 30% Atlantean (3x)"],
+  ["Great Dreamer Rod","Legendary","Stage 6",500000,75,147,0.17,17,500000.0,false,"Every 2-4 catches gain extra fish automatically"],
+  ["Summit Rod","Legendary","Stage 6",500000,45,75,0.25,15,200000.0,false,"Multiple cold mutations, +10% progress per catch"],
+  ["Rod Of The Depths","Legendary","Stage 6",750000,65,130,0.15,10,30000.0,false,"Every 3 catches: extra fish, 10% Enchant Relic"],
+  ["Sunken Rod","Legendary","Stage 6",180000,50,150,0.15,15,25000.0,false,"Treasure Map bonuses, 5% Sunken (4x)"],
+  ["Abyssal Specter Rod","Legendary","Stage 6",1000000,60,90,0.30,70,500000.0,false,"+20% weight buff, 25% Abyssal (3.5x)"],
+  ["Scarlet Spincaster","Legendary","Stage 6",200000,50,170,-0.20,150,500000.0,false,"30% chance Crimson (6x)"],
+  ["Destiny Rod","Legendary","Stage 6",190000,45,250,0.20,10,77777.0,false,"+10% chance Shiny/Sparkling mutation"],
+  ["Frostbane Rod","Legendary","Stage 6",1500000,80,85,0.05,35,1500.0,false,"1% Glacial (12x), winter bonuses"],
+  ["The Boom Ball","Epic","Stage 6",1000000,0,0,0.50,-500,500000.0,false,"50% Exploded (0.1x) +100% Progress Speed"],
+  ["Rod Of The Exalted","Legendary","Stage 6",250000,55,170,0.15,20,70000.0,false,"2.5x more Exalted Relics drop chance"],
+  ["Frostfire Rod","Event","Stage 6 (Event)",15000,20,35,0.08,12,2200.0,false,null],
+  ["Rod Of The Eternal King","Legendary","Stage 7",800000,50,160,0.175,15,500000.0,false,"Random luck buffs per cast, 60% Greedy (4x)"],
+  ["Rod Of Forgotten Fang","Legendary","Stage 7",900000,80,145,0.22,25,500000.0,false,"After 3 perfect: Megalodon bonus, 25% Tidal (7x)"],
+  ["Necrotic Rod","Legendary","Stage 7",660000,82,143,0.05,66,400000.0,false,"30% Necrotic (7.4x), stacking reel bonuses"],
+  ["Evil Pitchfork","Legendary","Stage 7",2500000,150,120,-0.10,-10,500000.0,false,"50% ±500% value, 20% Evil (6.5x), 25% stab +6%"],
+  ["Elder Mossripper","Legendary","Stage 7",350000,90,215,0.20,50,500000.0,false,"+45% Weight, 20% Shrouded (7x), 5% Mossy (8.7x)"],
+  ["Toxic Spire Rod","Legendary","Stage 7",170000,87,248,0.30,-20,100000.0,false,"15% freeze +70% Progress, 15% Toxic (6x)"],
+  ["Vineweaver Rod","Legendary","Stage 7",150000,80,117,0.10,40,50000.0,false,"Freeze fish at 70%, 30% Vined (3.5x)"],
+  ["Heaven's Rod","Mythical","Stage 7",2750000,30,225,0.20,30,500000.0,false,"35% Heavenly (6x) on every catch"],
+  ["Kraken Rod","Mythical","Stage 7",1333333,60,185,0.20,15,115000.0,false,"After 15 fish: random Legendary+ catch"],
+  ["Poseidon Rod","Mythical","Stage 7",1555555,50,165,0.20,40,100000.0,false,"25% gain 75% value, King's Blessing active"],
+  ["Zeus Rod","Mythical","Stage 7",2700000,70,90,0.05,20,500000.0,false,"10% thunderstorm, Electric Shock mechanics"],
+  ["No-Life Rod","Legendary","Stage 7",320000,90,105,0.23,10,500000.0,false,"Stabs 2% progress, 50% Hexed (1.5x)"],
+  ["Leviathan's Fang","Mythical","Stage 7",1000000,70,180,0.10,5,500000.0,false,"Stabs progress bar, Scylla combat bonuses"],
+  ["Luminescent Oath","Mythical","Stage 7",1500000,85,100,0.18,10,25000.0,false,"5% slash, 15% Luminescent (9x), Mastered on perfect"],
+  ["Tempest Rod","Mythical","Stage 7",1850000,90,120,0.15,40,80000.0,false,"+15% progress speed per catch"],
+  ["Auric Rod","Legendary","Stage 7 (Daily)",220000,45,45,0.05,20,25000.0,false,"Equal 20% chance for each of 5 Aur- mutations"],
+  ["Wicked Fang Rod","Mythical","Stage 8",3700000,95,140,0.00,15,500000.0,false,"Stabs fish, +20% Progress Speed"],
+  ["Cerulean Fang","Mythical","Stage 8",5000000,75,190,0.25,35,500000.0,false,"Stabs fish, +15% Progress Speed"],
+  ["Challenger's Rod","Mythical","Stage 8",2500000,95,110,0.20,15,500000.0,false,"+25% progress speed on all catches"],
+  ["Eidolon Rod","Mythical","Stage 8",2000000,100,50,0.25,0,500000.0,false,"+40% Progress, 35% Phantom (4.5x), turbo at 70%"],
+  ["Dreambreaker","Mythical","Stage 8",5000000,120,215,0.23,66,500000.0,false,"+15% Progress, inverted controls, Day/Night bonuses"],
+  ["Duskwire","Mythical","Stage 8",7500000,100,175,-0.20,175,500000.0,false,"+25% Progress, 5% instant fill"],
+  ["Great Rod of Oscar","Mythical","Stage 8",5000000,95,280,0.10,10,500000.0,false,"+30% Progress, 1.25x XP, 5% Oscar (12x)"],
+  ["Rainbow Cluster","Legendary","Stage 8",250000,65,180,0.00,25,50000.0,false,"20% Rainbow Cluster, rainbow bonuses"],
+  ["Seraphic Rod","Mythical","Stage 9",4500000,95,150,0.25,20,500000.0,false,"Beam 60% progress, 30% Blessed (10x)"],
+  ["Ethereal Prism Rod","Mythical","Stage 9",15000000,95,195,0.25,40,500000.0,false,"50% Prismize (8x) every catch"],
+  ["Rod Of The Zenith","Mythical","Stage 9",10000000,80,145,-0.10,12,500000.0,false,"70% Wrath (6.5x) mutation"],
+  ["Plaguereaver","Mythical","Stage 9",8000000,85,160,0.12,20,500000.0,false,"Plague mutations, 40% Blight (5.5x)"],
+  ["Fabulous Rod","Mythical","Stage 9",6000000,90,200,0.18,25,500000.0,false,"Fabulous mutations (7x), rainbow effects"],
+  ["Thalassar's Ruin","Endgame","Stage 10",14500000,200,450,-0.20,-75,500000.0,false,"80% stab progress, 30% Ocean's Ruin (10.2x)"],
+  ["Ruinous Oath","Endgame","Stage 10",30000000,95,500,0.08,25,500000.0,false,"Enhanced Luminescent Oath, best-in-game luck"],
+  ["Onirifalx","Endgame","Stage 10",20000000,777,277,0.17,-999,500000.0,true,"+70% Progress, volcano fishing optimized"],
+  ["Tryhard Rod","Endgame","Stage 11",1000000000,80,999,-0.37,-500,500000.0,false,"All fish Tryhard (17x), +300% progress speed"],
+  ["Castbound","Endgame","Stage 11",50000000,100,300,0.25,30,500000.0,false,"Cosmos duplicates, 50% Nebula (9.2x) or Energy (8.55x)"],
+  ["Masterline Rod","Endgame","Stage 13",100000000,150,400,0.30,40,500000.0,false,"Stage 13 — Hardest rod to obtain"],
+  ["Haunted Rod","Event","Event",12000,0,50,0.05,0,1000.0,false,"Year-round FischFright mutations"],
+  ["Firework Rod","Event","Event",10000,35,45,0.15,15,25000.0,false,"15% Firework (3.5x), Whale bonuses"],
+  ["Shamrock Rod","Event","Event",8000,25,150,0.15,10,5000.0,false,"10% Clover (4.5x)"],
+  ["Popsicle Rod","Event","Event",3000,100,150,0.00,0,100.0,false,"15% Popsicle (8.2x), summer bonus"],
+  ["Egg Rod","Event","Event",9000,75,75,0.15,15,20000.0,false,"10% Easter (4x) mutation"],
+];
+
+// RELIC: [name, cost, desc]
+const RELIC_DATA = [
+  ["Common Relic",1000,"Enchant umum - Lure, Fortune, Quality"],
+  ["Uncommon Relic",3000,"Enchant menengah - Sea King, Resilience"],
+  ["Rare Relic",8000,"Enchant langka - Stormy, Hasty, Steady"],
+  ["Epic Relic",25000,"Enchant kuat - Immortal, Clever, Herculean"],
+  ["Legendary Relic",75000,"Enchant terkuat - Celestial, Phantom, Oscar"],
+];
+
+// ENCHANT: pool acak dari EnchantManager, dipasang lewat ritual malam (level I-III)
+const ENCHANT_DATA = [
+  "Lure","Fortune","Sea King","Stormy","Resilience","Divine","Quality","Hasty","Steady",
+  "Storming","Immortal","Abyssal","Clever","Herculean","Scrapper","Weight","Ghastly",
+  "Wormhole","Noir","Celestial","Piercing","Overclocked","Cryogenic","Rage","Glittered",
+  "Sea Prince","Sea Overlord","Eerie","Chaotic","Spooky","Twisted",
+];
+
+// FOOD: [name, cost, lureBonus, luckBonus, durationSec, effect]
+const FOOD_DATA = [
+  ["Kopi",500,15,0,120,"Meningkatkan kecepatan lure untuk sementara"],
+  ["Donat",750,10,10,180,"Meningkatkan luck dan lure untuk sementara"],
+  ["Ikan Bakar",300,0,20,150,"Meningkatkan luck untuk sementara"],
+  ["Energy Drink",1500,25,5,90,"Lure speed naik masif untuk waktu singkat"],
+  ["Kue Keberuntungan",2000,5,35,240,"Luck naik signifikan untuk waktu lama"],
+  ["Kelp Smoothie",800,10,15,200,"Buff seimbang, cocok untuk farming umum"],
+];
+
+// TOTEM: [name, cost, effect]
+const TOTEM_DATA = [
+  ["Totem Angin",5000,"Mengaktifkan cuaca Berangin selama 10 menit"],
+  ["Totem Badai",8000,"Mengaktifkan Badai Petir selama 10 menit"],
+  ["Totem Jam Matahari",3500,"Toggle waktu Pagi <-> Malam dengan animasi berjalan (tidak bisa dipakai saat animasi aktif)"],
+  ["Totem Aurora",25000,"Hanya bisa dipakai malam hari (tick 13000-23999), memicu event Aurora Surge"],
+];
+
+// BOAT: [name, speedMultiplier, cost]
+const BOAT_DATA = [
+  ["Perahu Biasa",1.0,500],
+  ["Perahu Cepat",1.5,3000],
+  ["Perahu Speeder",2.2,10000],
+  ["Perahu Racing",3.0,30000],
+  ["Perahu Mistis",4.0,99999],
+];
+
+// MUTATION: [name, multiplier(null jika tidak diketahui), sumber]
+const MUTATION_DATA = [
+  ["Blessed",10,"Roll umum / Seraphic Rod 30%"],
+  ["Luminescent",9,"Roll umum / Luminescent Oath 15%"],
+  ["Oscar",12,"Roll umum (jarang) / Great Rod of Oscar 5%"],
+  ["Glacial",12,"Roll umum (sangat jarang) / Frostbane Rod 1%"],
+  ["Heavenly",6,"Roll umum / Heaven's Rod 35%"],
+  ["Aurora",6.5,"Roll umum / Aurora Rod 15-30%"],
+  ["Mythical",4.5,"Roll umum / Mythical Rod 30%"],
+  ["Tidal",7,"Roll umum / Rod Of Forgotten Fang 25%"],
+  ["Shrouded",7,"Roll umum / Elder Mossripper 20%"],
+  ["Lost",5.5,"Roll umum / The Lost Rod 36%"],
+  ["Spirit",4.2,"Roll umum / Spiritbinder 25%"],
+  ["Toxic",6,"Roll umum / Toxic Spire Rod 15%"],
+  ["Crimson",6,"Roll umum / Scarlet Spincaster 30%"],
+  ["Crystalized",3,"Roll umum / Crystalized Rod 20%"],
+  ["Mother Nature",3,"Roll umum / Wildflower Rod 30%"],
+  ["Midas",2,"Roll umum / Midas Rod 100%"],
+  ["Scorched",2.5,"Roll umum / Phoenix Rod 40%"],
+  ["Frozen",1.3,"Roll umum / Arctic Rod 100%"],
+  ["Sparkling",null,"Roll umum (cukup sering)"],
+  ["Shiny",null,"Roll umum (paling sering)"],
+  ["Necrotic",7.4,"Necrotic Rod 30%"],
+  ["Sleet",2.4,"Avalanche Rod 25%"],
+  ["Blighted",3,"Ice Warpers Rod 25%"],
+  ["Atlantean",3,"Trident Rod 30%"],
+  ["Ashen",null,"Magma Rod 5% (Ashen Fortune) / Volcanic Rod 20%"],
+  ["Celestial",3,"Celestial Rod (setelah 50 ikan)"],
+  ["Phantom",4.5,"Eidolon Rod 35%"],
+  ["Fossilized",2.5,"Voyager Rod 35%"],
+  ["Vined",3.5,"Vineweaver Rod 30%"],
+  ["Blight",5.5,"Plaguereaver 40%"],
+  ["Studded",1.1,"Brick Rod 100%"],
+  ["Carrot",8,"Carrot Rod 5%"],
+  ["Greedy",4,"Scurvy Rod 13% / Rod Of The Eternal King 60%"],
+  ["Sunken",4,"Sunken Rod 5%"],
+  ["Abyssal",3.5,"Abyssal Specter Rod 25%"],
+  ["Exploded",0.1,"The Boom Ball 50%"],
+  ["Evil",6.5,"Evil Pitchfork 20%"],
+  ["Mossy",8.7,"Elder Mossripper 5%"],
+  ["Hexed",1.5,"No-Life Rod 50%"],
+  ["Prismize",8,"Ethereal Prism Rod 50%"],
+  ["Wrath",6.5,"Rod Of The Zenith 70%"],
+  ["Fabulous",7,"Fabulous Rod"],
+  ["Ocean's Ruin",10.2,"Thalassar's Ruin 30%"],
+  ["Nebula",9.2,"Castbound 50%"],
+  ["Energy",8.55,"Castbound 50%"],
+  ["Tryhard",17,"Tryhard Rod 100%"],
+  ["Popsicle",8.2,"Popsicle Rod 15%"],
+  ["Clover",4.5,"Shamrock Rod 10%"],
+  ["Firework",3.5,"Firework Rod 15%"],
+  ["Easter",4,"Egg Rod 10%"],
+  ["Big",null,"Ditambahkan otomatis saat berat ikan mendekati kapasitas maksimal rod"],
+];
+
+/* ══════════════════════════════════════════════════════════════════════
+   RENDER ENGINE
+   ══════════════════════════════════════════════════════════════════════ */
+
+let activeMainTab = "fish";
+let activeFilter = "All";
+let searchTerm = "";
+
+const MAIN_TABS = [
+  { key: "fish",     label: "Fish" },
+  { key: "bait",     label: "Bait" },
+  { key: "rod",      label: "Rod" },
+  { key: "relic",    label: "Relic" },
+  { key: "enchant",  label: "Enchant" },
+  { key: "food",     label: "Food" },
+  { key: "totem",    label: "Totem" },
+  { key: "boat",     label: "Boat" },
+  { key: "mutation", label: "Mutation" },
+];
+
+const tabsEl = document.getElementById("mainTabs");
+MAIN_TABS.forEach(t => {
+  const btn = document.createElement("button");
+  btn.className = "main-tab-btn" + (t.key === activeMainTab ? " active" : "");
+  btn.textContent = t.label;
+  btn.addEventListener("click", () => {
+    activeMainTab = t.key;
+    activeFilter = "All";
+    document.getElementById("searchBox").value = "";
+    searchTerm = "";
+    document.querySelectorAll(".main-tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderFilters();
+    render();
+  });
+  tabsEl.appendChild(btn);
+});
+
+document.getElementById("searchBox").addEventListener("input", (e) => {
+  searchTerm = e.target.value.trim().toLowerCase();
+  render();
+});
+
+function renderFilters() {
+  const box = document.getElementById("filterButtons");
+  box.innerHTML = "";
+  let options = null;
+  if (activeMainTab === "fish") options = FISH_CATEGORIES;
+  if (activeMainTab === "rod")  options = [...new Set(ROD_DATA.map(r => r[1]))];
+  if (!options) return;
+
+  ["All", ...options].forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn" + (opt === activeFilter ? " active" : "");
+    btn.textContent = opt;
+    btn.addEventListener("click", () => {
+      activeFilter = opt;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+    box.appendChild(btn);
+  });
+}
+
+function fmtMoney(v) { return "C$ " + Number(v).toLocaleString("id-ID"); }
+function fmtNum(v) {
+  if (v === null || v === undefined) return "-";
+  return Number(v).toLocaleString("id-ID");
+}
+function fmtWeight(min, max) {
+  const f = (n) => n >= 1 ? n.toFixed(1) : n.toString();
+  return f(min) + " - " + f(max) + " kg";
+}
+function slug(s) { return s.toLowerCase().replace(/[^a-z]/g, ""); }
+
+function render() {
+  const area = document.getElementById("contentArea");
+  area.innerHTML = "";
+
+  if (activeMainTab === "fish") return renderFish(area);
+  if (activeMainTab === "bait") return renderTable(area, BAIT_DATA,
+    ["Nama","Harga","Pref. Luck","Univ. Luck","Lure Speed","Resilience","Deskripsi"],
+    row => [row[0], fmtMoney(row[1]), row[2]+"%", row[3]+"%", row[4]+"%", row[5]+"%", row[6]],
+    [true,false,false,false,false,false,true]);
+  if (activeMainTab === "rod") return renderRod(area);
+  if (activeMainTab === "relic") return renderTable(area, RELIC_DATA,
+    ["Nama","Harga","Deskripsi"],
+    row => [row[0], fmtMoney(row[1]), row[2]],
+    [true,false,true]);
+  if (activeMainTab === "enchant") return renderChips(area);
+  if (activeMainTab === "food") return renderTable(area, FOOD_DATA,
+    ["Nama","Harga","Lure Bonus","Luck Bonus","Durasi","Efek"],
+    row => [row[0], fmtMoney(row[1]), row[2]+"%", row[3]+"%", row[4]+"s", row[5]],
+    [true,false,false,false,false,true]);
+  if (activeMainTab === "totem") return renderTable(area, TOTEM_DATA,
+    ["Nama","Harga","Efek"],
+    row => [row[0], fmtMoney(row[1]), row[2]],
+    [true,false,true]);
+  if (activeMainTab === "boat") return renderTable(area, BOAT_DATA,
+    ["Nama","Speed Multiplier","Harga"],
+    row => [row[0], "x" + row[1].toFixed(1), fmtMoney(row[2])],
+    [true,false,false]);
+  if (activeMainTab === "mutation") return renderTable(area, MUTATION_DATA,
+    ["Nama Mutasi","Multiplier","Sumber / Trigger"],
+    row => [row[0], row[1] !== null ? row[1] + "x" : "-", row[2]],
+    [true,false,true]);
+}
+
+function matchesSearch(strings) {
+  if (!searchTerm) return true;
+  return strings.join(" ").toLowerCase().includes(searchTerm);
+}
+
+function renderFish(area) {
+  const cats = activeFilter === "All" ? FISH_CATEGORIES : [activeFilter];
+  let shown = 0;
+
+  cats.forEach(cat => {
+    let items = FISH_DATA.filter(f => f[1] === cat);
+    items = items.filter(f => matchesSearch([f[0], f[5]]));
+    if (items.length === 0) return;
+    shown += items.length;
+
+    const section = document.createElement("div");
+    section.className = "category-section";
+    const header = document.createElement("div");
+    header.className = "category-header";
+    header.innerHTML = `<span class="dot rarity-${slug(cat)}"></span>
+      <h2 class="rarity-${slug(cat)}">${cat}</h2>
+      <span class="count">${items.length} ikan</span>`;
+    section.appendChild(header);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    items.forEach(f => {
+      const [name, category, value, minKg, maxKg, bait, isLava] = f;
+      const card = document.createElement("div");
+      card.className = "card rarity-" + slug(cat);
+      card.innerHTML = `
+        <div class="card-name">${name} ${isLava ? '<span class="tag-lava">LAVA</span>' : ""}</div>
+        <div class="card-row"><span>Nilai</span><span>${fmtMoney(value)}</span></div>
+        <div class="card-row"><span>Berat</span><span>${fmtWeight(minKg, maxKg)}</span></div>
+        <div class="card-row"><span>Bait</span><span>${bait}</span></div>
+      `;
+      grid.appendChild(card);
+    });
+    section.appendChild(grid);
+    area.appendChild(section);
+  });
+
+  if (shown === 0) area.innerHTML = '<div class="empty-msg">Tidak ada ikan yang cocok.</div>';
+}
+
+function renderRod(area) {
+  let items = ROD_DATA;
+  if (activeFilter !== "All") items = items.filter(r => r[1] === activeFilter);
+  items = items.filter(r => matchesSearch([r[0], r[1], r[2], r[10] || ""]));
+
+  if (items.length === 0) {
+    area.innerHTML = '<div class="empty-msg">Tidak ada rod yang cocok.</div>';
+    return;
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap";
+  const table = document.createElement("table");
+  table.innerHTML = `<thead><tr>
+    <th>Nama</th><th>Tier</th><th>Stage</th><th>Harga</th><th>Lure Speed</th>
+    <th>Luck</th><th>Control</th><th>Resilience</th><th>Max Berat</th><th>Lava Proof</th><th>Passive</th>
+  </tr></thead>`;
+  const tbody = document.createElement("tbody");
+  items.forEach(r => {
+    const [name, tier, stage, cost, ls, luck, ctrl, res, kg, lavaProof, passive] = r;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="name-cell">${name}</td>
+      <td><span class="badge rarity-${slug(tier)}">${tier}</span></td>
+      <td>${stage}</td>
+      <td>${fmtMoney(cost)}</td>
+      <td>${ls}%</td>
+      <td>${luck}</td>
+      <td>${ctrl}</td>
+      <td>${res}</td>
+      <td>${fmtNum(kg)} kg</td>
+      <td>${lavaProof ? "Ya" : "-"}</td>
+      <td class="wrap">${passive || "-"}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  area.appendChild(wrap);
+}
+
+function renderTable(area, data, headers, mapRow, wrapFlags) {
+  const filtered = data.filter(row => matchesSearch(row.map(String)));
+  if (filtered.length === 0) {
+    area.innerHTML = '<div class="empty-msg">Tidak ada data yang cocok.</div>';
+    return;
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap";
+  const table = document.createElement("table");
+  table.innerHTML = "<thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead>";
+  const tbody = document.createElement("tbody");
+  filtered.forEach(row => {
+    const mapped = mapRow(row);
+    const tr = document.createElement("tr");
+    tr.innerHTML = mapped.map((cell, i) => {
+      const cls = (i === 0 ? "name-cell " : "") + (wrapFlags && wrapFlags[i] ? "wrap" : "");
+      return `<td class="${cls}">${cell}</td>`;
+    }).join("");
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  area.appendChild(wrap);
+}
+
+function renderChips(area) {
+  const note = document.createElement("div");
+  note.className = "note";
+  note.textContent = "Enchant dipasang lewat ritual di Altar Relic (hanya malam hari, tick 13000-23000). Nama enchant dipilih acak dari pool ini, dengan level I sampai III juga acak.";
+  area.appendChild(note);
+
+  const filtered = ENCHANT_DATA.filter(name => matchesSearch([name]));
+  const cloud = document.createElement("div");
+  cloud.className = "chip-cloud";
+  filtered.forEach(name => {
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = name;
+    cloud.appendChild(chip);
+  });
+  area.appendChild(cloud);
+  if (filtered.length === 0) area.innerHTML += '<div class="empty-msg">Tidak ada enchant yang cocok.</div>';
+}
+
+renderFilters();
+render();
+</script>
+
+</body>
+</html>
